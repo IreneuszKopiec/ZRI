@@ -50,26 +50,23 @@ void avoid() {
 	right(30);
 	Wait(300);
 
-	stop();
 }
 
 void agressive()
 {
-	int light = NXT::Sensor::GetValue(&comm, IN_3);
+	int color = NXT::Sensor::GetValue(&comm, IN_3);
 	int distance = NXT::Sensor::GetSonarValue(&comm, IN_4);
 
 
 
-	std::cout << "light: " << light << endl;
+	std::cout << "color: " << color << endl;
 	std::cout << "distance: " << distance;
 
 	std::cout << endl << endl;
 
-	if (light > 45) {
+	if (color < 50) {
+		stop();
 		avoid();
-	}
-	else if (distance <= 40 && distance > 0) {
-		foward(40);
 	}
 	else {
 		foward(20);
@@ -77,19 +74,26 @@ void agressive()
 		left(20);
 	}
 
+
+     if (distance <= 40 && distance > 0) {
+		foward(40);
+	 }
+	
+
 }
 
 void defensive()
 {
-	int light = NXT::Sensor::GetValue(&comm, IN_3);
+	int color = NXT::Sensor::GetValue(&comm, IN_3);
 	int distance = NXT::Sensor::GetSonarValue(&comm, IN_4);
 
-	std::cout << light << endl;
-	std::cout << distance;
+	std::cout << "color: " << color << endl;
+	std::cout << "distance: " << distance;
 
 	std::cout << endl << endl;
 
-	if (light > 45) {
+	if (color < 50) {
+		stop();
 		avoid();
 	}
 	else if (distance <= 25 && distance > 0) {
@@ -147,7 +151,7 @@ int main()
 		//aktywacja sonaru,
 		//NXT::Sensor::SetSonar(&comm, IN_1);
 
-		NXT::Sensor::SetLight(&comm, IN_3, 1);
+		NXT::Sensor::SetColor(&comm, IN_3, 'n');
 		NXT::Sensor::SetSonar(&comm, IN_4);
 
 		//początek programu
@@ -224,7 +228,7 @@ int main()
 					NXT::Motor::Stop(&comm, OUT_C, 0);
 					NXT::Motor::Stop(&comm, OUT_A, 0);
 
-					NXT::Sensor::SetLight(&comm, IN_3, 0);
+					NXT::Sensor::SetColorOff(&comm, IN_3);
 					NXT::Sensor::SetSonarOff(&comm, IN_4);
 					break;
 				}
