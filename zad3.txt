@@ -40,13 +40,13 @@ int safeReadSonar(int port) {
 double Kp_alpha = 1.0, Kd_alpha = 0.15; 
 double Kp_d = 1.0, Kd_d = 0.20; 
 double w_d = 1.0; 
-int v_base = 30, v_max = 100;
+int v_base = 20, v_max = 30;
 int minPow = 12;
-int wallDistance = 30;
+int wallDistance = 25;
 double prev_cte_alpha = 0.0, prev_cte_d = 0.0, prev_cte_wall = 0.0;
 
 
-void steer(int v_base, int k, int heading, int dL, int dR, double dt)
+void steer(int v_base, int k, int heading, int dL, int dR, double dt, int& vL, int& vR)
 {
 	if (dt < 0.001) dt = 0.001;
 	bool LOK = (dL != NO_OBJ);
@@ -59,7 +59,7 @@ void steer(int v_base, int k, int heading, int dL, int dR, double dt)
 	double alpha = -(Kp_alpha * cte_alpha + Kd_alpha * Dcte_alpha);
 	double wd = w_d;
 
-	if (LOK && &ROK) {
+	if (LOK && ROK) {
 		int cte_d = dR - dL;
 
 		double Dcte_d = (cte_d - prev_cte_d) / dt;
@@ -90,8 +90,8 @@ void steer(int v_base, int k, int heading, int dL, int dR, double dt)
 		prev_cte_wall = 0;
 	}
 
-	int vL = (int)round(v_base - alpha);
-	int vR = (int)round(v_base + alpha);
+	vL = (int)round(v_base - alpha);
+	vR = (int)round(v_base + alpha);
 
 	if (vL > v_max) vL = v_max;
 	if (vR > v_max) vR = v_max;
@@ -115,10 +115,10 @@ void setMotors(int vL, int vR) {
 	}
 
 	if (vR >= 0) {
-		NXT::Motor::SetForward(&comm, OUT_B, vR);
+		NXT::Motor::SetForward(&comm, OUT_C, vR);
 	}
 	else {
-		NXT::Motor::SetReverse(&comm, OUT_B, -vR);
+		NXT::Motor::SetReverse(&comm, OUT_C, -vR);
 	}
 }
 
@@ -185,19 +185,25 @@ int main()
 
 					break;
 				}
-
-				if (!go) {
-					int heading = getHeading();
-
-					int dL = safeReadSonar(IN_2);
-					int dR = safeReadSonar(IN_3);
-
-					steer(v_base, k, heading, dL, dR, dt);
-				}
-
 			}
 
-			
+
+			if (!go) {
+				int heading = getHeading();
+
+				cout << "heading: " << heading << endl;
+
+				int dL = safeReadSonar(IN_2);
+				int dR = safeReadSonar(IN_3);
+
+
+				cout << "dL: " << dL << " dR: " << dR << endl;
+				cout << endl;
+
+				steer(v_base, k, heading, dL, dR, dt, vL, vR);
+
+				setMotors(vL, vR);
+			}
 
 			Wait(100);
 		} while (decyzja != 'k' && decyzja != 'K');
