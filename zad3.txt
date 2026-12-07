@@ -1,0 +1,221 @@
+#include "NXT++.h"
+#include <iostream>
+#include <conio.h>
+using namespace std;
+using namespace NXT;
+
+Comm::NXTComm comm;
+
+//PRZED UŻYCIEM SPRZETU DOKŁADNIE SPRAWDZAMY: 
+//DO KTÓRYCH PORTÓW WEJŚCIOWYCH (IN) PODŁĄCZONE SĄ SENSORY,\
+//DO KTÓRYCH PORTÓW WYJŚCIOWYCH (OUT) PODŁĄCZONE SĄ SERVO-MOTORY,
+//STARAMY SIĘ PISAC KOD Z MOŻLIWOŚCIĄ ZATRZYMANIA ROBOTA W KAŻDEJ CHWILI,
+//ROBOT POWIENIEN BYC PRZEMIESZCZONY W MIEJSCE TESTÓW ZA POŚREDNICTWEM ZDALNEGO STEROWANIA,
+//CZUJNIKI SA INICJOWANE PRZED PETLA NIESKONCZONA,
+//CZUJNIKI SA DEAKTYWOWANE ZA PETLA NIESKONCZONA, LUB PO KOMENDZIE k,
+
+
+int getHeading() {
+	int raw = NXT::Sensor::GetSonarValue(&comm, IN_1);
+	if (raw < 0) raw = 0;
+	if (raw > 179) raw = 179;
+	return (raw * 2) % 360;
+}
+
+int angleError(int target, int current) {
+	int e = target - current;
+	while (e > 180) e -= 360;
+	while (e < -180) e += 360;
+	return e;
+}
+
+const int NO_OBJ = 255;
+
+int safeReadSonar(int port) {
+	int v = NXT::Sensor::GetSonarValue(&comm, port);
+	if (v < 0) v = NO_OBJ;
+	return v;
+}
+
+double Kp_alpha = 1.0, Kd_alpha = 0.15; 
+double Kp_d = 1.0, Kd_d = 0.20; 
+double w_d = 1.0; 
+int v_base = 30, v_max = 100;
+int minPow = 12;
+int wallDistance = 30;
+double prev_cte_alpha = 0.0, prev_cte_d = 0.0, prev_cte_wall = 0.0;
+
+
+void steer(int v_base, int k, int heading, int dL, int dR, double dt)
+{
+	if (dt < 0.001) dt = 0.001;
+	bool LOK = (dL != NO_OBJ);
+	bool ROK = (dR != NO_OBJ);
+
+	int cte_alpha = angleError(k, heading);
+
+	double Dcte_alpha = (cte_alpha - prev_cte_alpha) / dt;
+
+	double alpha = -(Kp_alpha * cte_alpha + Kd_alpha * Dcte_alpha);
+	double wd = w_d;
+
+	if (LOK && &ROK) {
+		int cte_d = dR - dL;
+
+		double Dcte_d = (cte_d - prev_cte_d) / dt;
+
+		alpha -= wd * (Kp_d * cte_d + Kd_d * Dcte_d);
+		prev_cte_d = cte_alpha;
+	}
+	else if (LOK && !ROK) {
+		wd = 0.3;
+
+		int cte_wall = wallDistance - dL;
+		double Dcte_wall = (cte_wall - prev_cte_wall) / dt;
+
+		alpha -= wd * (Kp_d * cte_wall + Kd_d * Dcte_wall);
+		prev_cte_wall = cte_wall;
+	}
+	else if (!LOK && ROK) {
+		wd = 0.3;
+
+		int cte_wall = wallDistance - dR;
+		double Dcte_wall = (cte_wall - prev_cte_wall) / dt;
+
+		alpha -= wd * (Kp_d * cte_wall + Kd_d * Dcte_wall);
+		prev_cte_wall = cte_wall;
+	}
+	else {
+		prev_cte_d = 0;
+		prev_cte_wall = 0;
+	}
+
+	int vL = (int)round(v_base - alpha);
+	int vR = (int)round(v_base + alpha);
+
+	if (vL > v_max) vL = v_max;
+	if (vR > v_max) vR = v_max;
+	if (vL < -v_max) vL = -v_max;
+	if (vR < -v_max) vR = -v_max;
+
+	if (vL > 0 && vL < minPow) vL = minPow;
+	if (vR > 0 && vR < minPow) vR = minPow;
+
+
+	prev_cte_alpha = cte_alpha;
+}
+
+
+void setMotors(int vL, int vR) {
+	if (vL >= 0) {
+		NXT::Motor::SetForward(&comm, OUT_B, vL);
+	}
+	else {
+		NXT::Motor::SetReverse(&comm, OUT_B, -vL);
+	}
+
+	if (vR >= 0) {
+		NXT::Motor::SetForward(&comm, OUT_B, vR);
+	}
+	else {
+		NXT::Motor::SetReverse(&comm, OUT_B, -vR);
+	}
+}
+
+void stop() {
+	NXT::Motor::SetForward(&comm, OUT_B, 0);
+	NXT::Motor::SetForward(&comm, OUT_C, 0);
+}
+
+
+int main()
+{
+	srand(time(NULL));
+
+	std::cout << "Szukanie sygnalu... to moze zajac chwile.\n";
+	if (NXT::OpenBT(&comm)) //initialize the NXT and continue if it succeeds
+	{
+		std::cout << "Sygnal znaleziony!";
+		std::cout << "\nPoziom baterii = " << NXT::BatteryLevel(&comm);
+		std::cout << "\nDostepna pamiec flash = " << NXT::GetAvailableFlash(&comm);
+
+
+		NXT::Sensor::SetSonar(&comm, IN_1); // kompas (0..179) *2
+		NXT::Sensor::SetSonar(&comm, IN_2); // sonar lewy
+		NXT::Sensor::SetSonar(&comm, IN_3); // sonar prawy
+
+
+		NXT::StartProgram(&comm, "program1");
+
+		int k = getHeading();
+		double dt = 0.1;
+
+		bool go = false;
+
+		char decyzja = 'c';
+
+		int vL = 0;
+		int vR = 0;
+
+
+		std::cout << "\n ___Podstawowe sterowanie do uzupelnienia___";
+		std::cout << "\n H - Zatrzymanie silnikow";
+		std::cout << "\nK - Koniec Programu";
+
+		do
+		{
+			if (kbhit() == true)
+			{
+
+				decyzja = getch();
+
+
+				if (decyzja == 'H' || decyzja == 'h')
+				{
+					go = true;
+					stop();
+
+				}
+				
+
+				//Przed uzyciem serwo sprawdzamy numer portu do którego jest podlączony,
+				if (decyzja == 'K' || decyzja == 'k')
+				{
+					stop();
+
+					break;
+				}
+
+				if (!go) {
+					int heading = getHeading();
+
+					int dL = safeReadSonar(IN_2);
+					int dR = safeReadSonar(IN_3);
+
+					steer(v_base, k, heading, dL, dR, dt);
+				}
+
+			}
+
+			
+
+			Wait(100);
+		} while (decyzja != 'k' && decyzja != 'K');
+
+		stop();
+
+		NXT::Sensor::SetSonarOff(&comm, IN_1);
+		NXT::Sensor::SetSonarOff(&comm, IN_2);
+		NXT::Sensor::SetSonarOff(&comm, IN_3);
+
+
+		NXT::StopProgram(&comm);
+
+	}
+	NXT::Close(&comm); //close communication with NXT
+
+	std::cout << "\n\nPress ENTER to close program";
+	getchar();
+
+	return 0;
+}
