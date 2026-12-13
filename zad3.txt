@@ -1,6 +1,9 @@
 #include "NXT++.h"
 #include <iostream>
 #include <conio.h>
+#include <cmath>
+#include <ctime>
+
 using namespace std;
 using namespace NXT;
 
@@ -65,7 +68,7 @@ void steer(int v_base, int k, int heading, int dL, int dR, double dt, int& vL, i
 		double Dcte_d = (cte_d - prev_cte_d) / dt;
 
 		alpha -= wd * (Kp_d * cte_d + Kd_d * Dcte_d);
-		prev_cte_d = cte_alpha;
+		prev_cte_d = cte_d;
 	}
 	else if (LOK && !ROK) {
 		wd = 0.3;
@@ -82,7 +85,7 @@ void steer(int v_base, int k, int heading, int dL, int dR, double dt, int& vL, i
 		int cte_wall = wallDistance - dR;
 		double Dcte_wall = (cte_wall - prev_cte_wall) / dt;
 
-		alpha -= wd * (Kp_d * cte_wall + Kd_d * Dcte_wall);
+		alpha += wd * (Kp_d * cte_wall + Kd_d * Dcte_wall);
 		prev_cte_wall = cte_wall;
 	}
 	else {
