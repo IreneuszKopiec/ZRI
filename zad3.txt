@@ -40,13 +40,13 @@ int safeReadSonar(int port) {
 	return v;
 }
 
-double Kp_alpha = 1, Kd_alpha = 0.35;
+double Kp_alpha = 0.2, Kd_alpha = 0.05;
 double Kp_d = 0.70, Kd_d = 0.22;
 double w_d = 1;
 int v_base = 15, v_max = 20;
 
 int minPow = 12;
-int wallDistance = 25;
+int wallDistance = 12;
 double prev_cte_alpha = 0.0, prev_cte_d = 0.0, prev_cte_wall = 0.0;
 
 
@@ -60,7 +60,7 @@ void steer(int v_base, int k, int heading, int dL, int dR, double dt, int& vL, i
 
 	double Dcte_alpha = (cte_alpha - prev_cte_alpha) / dt;
 
-	double alpha = 0.2 * cte_alpha; //(Kp_alpha * cte_alpha + Kd_alpha * Dcte_alpha);
+	double alpha = -(Kp_alpha * cte_alpha + Kd_alpha * Dcte_alpha);
 	double wd = w_d;
 
 	if (LOK && ROK) {
@@ -216,7 +216,7 @@ int main()
 
 				setMotors(vL, vR);
 
-				Wait(1000);
+				Wait(100);
 			}
 
 			Wait(100);
@@ -239,6 +239,9 @@ int main()
 
 	return 0;
 }
+
+
+
 
 
 
