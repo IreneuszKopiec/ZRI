@@ -22,7 +22,7 @@ int getHeading() {
 	int raw = NXT::Sensor::GetSonarValue(&comm, IN_1);
 	if (raw < 0) raw = 0;
 	if (raw > 179) raw = 179;
-	return (raw * 2) % 360;
+	return raw * 2;
 }
 
 int angleError(int target, int current) {
@@ -40,10 +40,11 @@ int safeReadSonar(int port) {
 	return v;
 }
 
-double Kp_alpha = 1.0, Kd_alpha = 0.15; 
-double Kp_d = 1.0, Kd_d = 0.20; 
-double w_d = 1.0; 
-int v_base = 20, v_max = 30;
+double Kp_alpha = 0.4, Kd_alpha = 0.05;
+double Kp_d = 0.3, Kd_d = 0.05;
+double w_d = 0.4;
+int v_base = 15, v_max = 20;
+
 int minPow = 12;
 int wallDistance = 25;
 double prev_cte_alpha = 0.0, prev_cte_d = 0.0, prev_cte_wall = 0.0;
@@ -59,7 +60,7 @@ void steer(int v_base, int k, int heading, int dL, int dR, double dt, int& vL, i
 
 	double Dcte_alpha = (cte_alpha - prev_cte_alpha) / dt;
 
-	double alpha = -(Kp_alpha * cte_alpha + Kd_alpha * Dcte_alpha);
+	double alpha = (Kp_alpha * cte_alpha + Kd_alpha * Dcte_alpha);
 	double wd = w_d;
 
 	if (LOK && ROK) {
@@ -78,6 +79,7 @@ void steer(int v_base, int k, int heading, int dL, int dR, double dt, int& vL, i
 
 		alpha -= wd * (Kp_d * cte_wall + Kd_d * Dcte_wall);
 		prev_cte_wall = cte_wall;
+		prev_cte_d = 0;
 	}
 	else if (!LOK && ROK) {
 		wd = 0.3;
@@ -87,6 +89,7 @@ void steer(int v_base, int k, int heading, int dL, int dR, double dt, int& vL, i
 
 		alpha += wd * (Kp_d * cte_wall + Kd_d * Dcte_wall);
 		prev_cte_wall = cte_wall;
+		prev_cte_d = 0;
 	}
 	else {
 		prev_cte_d = 0;
@@ -179,9 +182,8 @@ int main()
 					stop();
 
 				}
-				
 
-				//Przed uzyciem serwo sprawdzamy numer portu do którego jest podlączony,
+
 				if (decyzja == 'K' || decyzja == 'k')
 				{
 					stop();
@@ -206,6 +208,8 @@ int main()
 				steer(v_base, k, heading, dL, dR, dt, vL, vR);
 
 				setMotors(vL, vR);
+
+				Wait(100);
 			}
 
 			Wait(100);
