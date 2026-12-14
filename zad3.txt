@@ -232,3 +232,73 @@ int main()
 
 	return 0;
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Szukanie sygnalu... to moze zajac chwile.
+Sygnal znaleziony!
+Poziom baterii = 7477
+Dostepna pamiec flash = 46.1016
+ ___Podstawowe sterowanie do uzupelnienia___
+ H - Zatrzymanie silnikow
+K - Koniec Programuk: 316
+heading: 316
+bl╣d: 0
+dL: 10 dR: 16
+
+k: 316
+heading: 318
+bl╣d: -2
+dL: 10 dR: 15
+
+k: 316
+heading: 324
+bl╣d: -8
+dL: 13 dR: 16
+
+k: 316
+heading: 328
+bl╣d: -12
+dL: 16 dR: 17
+
+k: 316
+heading: 334
+bl╣d: -18
+dL: 22 dR: 22
+
+k: 316
+heading: 336
+bl╣d: -20
+dL: 22 dR: 255
+
+k: 316
+heading: 328
+bl╣d: -12
+dL: 255 dR: 23
