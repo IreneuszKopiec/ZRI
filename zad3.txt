@@ -22,7 +22,7 @@ int getHeading() {
 	int raw = NXT::Sensor::GetSonarValue(&comm, IN_1);
 	if (raw < 0) raw = 0;
 	if (raw > 179) raw = 179;
-	return raw * 2;
+	return (raw * 2) % 360;
 }
 
 int angleError(int target, int current) {
@@ -40,9 +40,9 @@ int safeReadSonar(int port) {
 	return v;
 }
 
-double Kp_alpha = 0.4, Kd_alpha = 0.05;
-double Kp_d = 0.3, Kd_d = 0.05;
-double w_d = 0.4;
+double Kp_alpha = 1, Kd_alpha = 0.35;
+double Kp_d = 0.70, Kd_d = 0.22;
+double w_d = 1;
 int v_base = 15, v_max = 20;
 
 int minPow = 12;
@@ -60,7 +60,7 @@ void steer(int v_base, int k, int heading, int dL, int dR, double dt, int& vL, i
 
 	double Dcte_alpha = (cte_alpha - prev_cte_alpha) / dt;
 
-	double alpha = (Kp_alpha * cte_alpha + Kd_alpha * Dcte_alpha);
+	double alpha = 0.2 * cte_alpha; //(Kp_alpha * cte_alpha + Kd_alpha * Dcte_alpha);
 	double wd = w_d;
 
 	if (LOK && ROK) {
@@ -80,6 +80,7 @@ void steer(int v_base, int k, int heading, int dL, int dR, double dt, int& vL, i
 		alpha -= wd * (Kp_d * cte_wall + Kd_d * Dcte_wall);
 		prev_cte_wall = cte_wall;
 		prev_cte_d = 0;
+		
 	}
 	else if (!LOK && ROK) {
 		wd = 0.3;
@@ -90,11 +91,15 @@ void steer(int v_base, int k, int heading, int dL, int dR, double dt, int& vL, i
 		alpha += wd * (Kp_d * cte_wall + Kd_d * Dcte_wall);
 		prev_cte_wall = cte_wall;
 		prev_cte_d = 0;
+		
 	}
 	else {
 		prev_cte_d = 0;
 		prev_cte_wall = 0;
 	}
+
+	if (alpha > 3) alpha = 3;
+	if (alpha < -3) alpha = -3;
 
 	vL = (int)round(v_base - alpha);
 	vR = (int)round(v_base + alpha);
@@ -196,7 +201,9 @@ int main()
 			if (!go) {
 				int heading = getHeading();
 
+				cout << "k: " << k << endl;
 				cout << "heading: " << heading << endl;
+				cout << "bląd: " << angleError(k, heading) << endl;
 
 				int dL = safeReadSonar(IN_2);
 				int dR = safeReadSonar(IN_3);
@@ -209,7 +216,7 @@ int main()
 
 				setMotors(vL, vR);
 
-				Wait(100);
+				Wait(1000);
 			}
 
 			Wait(100);
@@ -264,41 +271,240 @@ int main()
 
 Szukanie sygnalu... to moze zajac chwile.
 Sygnal znaleziony!
-Poziom baterii = 7477
+Poziom baterii = 7450
 Dostepna pamiec flash = 46.1016
  ___Podstawowe sterowanie do uzupelnienia___
  H - Zatrzymanie silnikow
-K - Koniec Programuk: 316
-heading: 316
+K - Koniec Programuk: 314
+heading: 314
 bl╣d: 0
-dL: 10 dR: 16
+dL: 9 dR: 13
 
-k: 316
+k: 314
 heading: 318
-bl╣d: -2
-dL: 10 dR: 15
+bl╣d: -4
+dL: 9 dR: 13
 
-k: 316
-heading: 324
+k: 314
+heading: 322
 bl╣d: -8
-dL: 13 dR: 16
+dL: 11 dR: 14
 
-k: 316
-heading: 328
+k: 314
+heading: 326
 bl╣d: -12
-dL: 16 dR: 17
+dL: 13 dR: 14
 
-k: 316
-heading: 334
-bl╣d: -18
-dL: 22 dR: 22
+k: 314
+heading: 324
+bl╣d: -10
+dL: 14 dR: 11
 
-k: 316
-heading: 336
-bl╣d: -20
+k: 314
+heading: 320
+bl╣d: -6
+dL: 15 dR: 8
+
+k: 314
+heading: 316
+bl╣d: -2
+dL: 15 dR: 7
+
+k: 314
+heading: 310
+bl╣d: 4
+dL: 15 dR: 8
+
+k: 314
+heading: 304
+bl╣d: 10
+dL: 14 dR: 11
+
+k: 314
+heading: 306
+bl╣d: 8
+dL: 11 dR: 12
+
+k: 314
+heading: 310
+bl╣d: 4
+dL: 10 dR: 13
+
+k: 314
+heading: 318
+bl╣d: -4
+dL: 7 dR: 13
+
+k: 314
+heading: 320
+bl╣d: -6
+dL: 11 dR: 14
+
+k: 314
+heading: 320
+bl╣d: -6
+dL: 11 dR: 13
+
+k: 314
+heading: 318
+bl╣d: -4
+dL: 12 dR: 11
+
+k: 314
+heading: 314
+bl╣d: 0
+dL: 12 dR: 11
+
+k: 314
+heading: 312
+bl╣d: 2
+dL: 11 dR: 12
+
+k: 314
+heading: 316
+bl╣d: -2
+dL: 9 dR: 12
+
+k: 314
+heading: 320
+bl╣d: -6
+dL: 10 dR: 13
+
+k: 314
+heading: 324
+bl╣d: -10
+dL: 11 dR: 14
+
+k: 314
+heading: 326
+bl╣d: -12
+dL: 14 dR: 14
+
+k: 314
+heading: 324
+bl╣d: -10
+dL: 15 dR: 10
+
+k: 314
+heading: 320
+bl╣d: -6
+dL: 22 dR: 8
+
+k: 314
+heading: 316
+bl╣d: -2
+dL: 16 dR: 8
+
+k: 314
+heading: 318
+bl╣d: -4
+dL: 15 dR: 7
+
+k: 314
+heading: 316
+bl╣d: -2
+dL: 15 dR: 7
+
+k: 314
+heading: 310
+bl╣d: 4
+dL: 15 dR: 7
+
+k: 314
+heading: 306
+bl╣d: 8
+dL: 15 dR: 9
+
+k: 314
+heading: 306
+bl╣d: 8
+dL: 22 dR: 13
+
+k: 314
+heading: 302
+bl╣d: 12
+dL: 155 dR: 21
+
+k: 314
+heading: 298
+bl╣d: 16
+dL: 22 dR: 21
+
+k: 314
+heading: 298
+bl╣d: 16
+dL: 24 dR: 22
+
+k: 314
+heading: 298
+bl╣d: 16
+dL: 22 dR: 23
+
+k: 314
+heading: 298
+bl╣d: 16
+dL: 255 dR: 26
+
+k: 314
+heading: 296
+bl╣d: 18
+dL: 255 dR: 29
+
+k: 314
+heading: 294
+bl╣d: 20
+dL: 255 dR: 33
+
+k: 314
+heading: 292
+bl╣d: 22
+dL: 33 dR: 37
+
+k: 314
+heading: 290
+bl╣d: 24
+dL: 23 dR: 41
+
+k: 314
+heading: 288
+bl╣d: 26
 dL: 22 dR: 255
 
-k: 316
-heading: 328
-bl╣d: -12
-dL: 255 dR: 23
+k: 314
+heading: 272
+bl╣d: 42
+dL: 7 dR: 255
+
+k: 314
+heading: 276
+bl╣d: 38
+dL: 7 dR: 47
+
+k: 314
+heading: 286
+bl╣d: 28
+dL: 7 dR: 255
+
+k: 314
+heading: 290
+bl╣d: 24
+dL: 7 dR: 255
+
+k: 314
+heading: 294
+bl╣d: 20
+dL: 7 dR: 255
+
+k: 314
+heading: 186
+bl╣d: 128
+dL: 23 dR: 255
+
+k: 314
+heading: 78
+bl╣d: -124
+dL: 89 dR: 255
+
+
+
+Press ENTER to close program
